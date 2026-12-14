@@ -1,0 +1,1 @@
+{"timeout": 2400000, "steps": [{"wait": 4000}, {"click": [640, 360]}, {"until": "screenshot talk", "timeout": 1500000}, {"shot": "talk"}, {"until": "screenshot type", "timeout": 260000}, {"shot": "type"}, {"until": "screenshot crowd", "timeout": 320000}, {"shot": "crowd"}, {"until": "done RESULT", "timeout": 300000}]}

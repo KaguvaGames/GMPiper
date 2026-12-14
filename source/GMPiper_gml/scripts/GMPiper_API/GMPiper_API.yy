@@ -1,0 +1,10 @@
+{
+  "$GMScript":"v1",
+  "%Name":"GMPiper_API",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"GMPiper_API",
+  "parent":{"name":"GMPiper","path":"folders/GMPiper.yy",},
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

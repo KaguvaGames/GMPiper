@@ -1,0 +1,373 @@
+[gml_api]
+module GMPiper;
+
+// GMPiper: speech made on the player's device, from text, with Piper's neural voices. No internet, no server, no GPL code.
+//
+// 1. Load a voice (its .onnx file and the .onnx.json next to it) with piper_voice_load. Loading takes 0.3 - 3 seconds on
+//    another thread; the callback tells when it is ready.
+// 2. Speak with piper_speak. The audio arrives in pieces through the callback while it is being made, the first after
+//    about 50 - 300 ms. piper_utterance_read copies it to a buffer, piper_utterance_save_wav writes a file.
+// 3. Ask an utterance for its phonemes, its words, or directly for the shape of the mouth at a moment.
+//
+// The struct PiperSpeaker (script GMPiper_Tools) does all of this for a character: speaking, the sound and the mouth.
+//
+// Voices and utterances are numbers > 0. Functions that create something return the number or a negative PiperStatus;
+// functions that change something return a PiperStatus (Ok = 0). piper_last_error() says what went wrong in words.
+// Times are seconds from the start of the utterance.
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------------------------------------------------
+
+[global, bind = typed_gml]
+enum PiperStatus : int32
+{
+    Ok = 0,
+    InvalidHandle = -1,    // not a voice or an utterance, or it was freed
+    InvalidArgument = -2,
+    FileNotFound = -3,     // the .onnx or the .onnx.json file
+    LoadFailed = -4,       // a damaged file, or not a Piper voice
+    RuntimeMissing = -5,   // the ONNX Runtime library is not next to the game
+    NotReady = -6,         // the voice is still loading, or the utterance is not finished
+    NoPhonemes = -7,       // the text holds nothing that can be said
+    SynthesisFailed = -8,
+    BufferTooSmall = -9,
+    WriteFailed = -10,
+    OutOfRange = -11,
+    Cancelled = -12
+}
+
+[global, bind = typed_gml]
+enum PiperState : int32
+{
+    Waiting = 0,   // for its turn, or for its voice to load
+    Speaking = 1,  // audio is being made
+    Finished = 2,
+    Cancelled = 3,
+    Failed = 4
+}
+
+// What piper_speak's callback tells. Every utterance ends with exactly one Finished, Cancelled or Failed
+[global, bind = typed_gml]
+enum PiperEventType : int32
+{
+    Audio = 0,
+    Finished = 1,
+    Cancelled = 2,
+    Failed = 3
+}
+
+// The rules that turn text into phonemes. A voice's file says which one it was trained with
+[global, bind = typed_gml]
+enum PiperAccent : int32
+{
+    None = 0,         // no rules: only phonemes, and the words of the dictionary
+    EnglishUS = 1,
+    EnglishGB = 2,    // also the voices kristin, norman, ljspeech, john and bryce
+    EnglishRP = 3,    // Received Pronunciation: vctk, cori
+    SpanishES = 4,
+    SpanishLA = 5,
+    Letters = 6       // voices that were trained on letters instead of phonemes
+}
+
+// Shapes of the mouth
+[global, bind = typed_gml]
+enum PiperViseme : int32
+{
+    Rest = 0,      // silence
+    Closed = 1,    // p b m
+    Teeth = 2,     // f v: lower lip at the teeth
+    Tongue = 3,    // th l: the tongue shows
+    Open = 4,      // a, as in "car", "cat", "cup"
+    Wide = 5,      // i, as in "see"; y
+    Mid = 6,       // e, as in "bed"; the weak vowel of "about"
+    Round = 7,     // o, as in "more"
+    Pucker = 8,    // u, as in "blue"; w r
+    Narrow = 9,    // s z t d n sh: teeth together
+    Back = 10      // k g ng h
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Structs
+// ---------------------------------------------------------------------------------------------------------------------
+
+// piper_voice_load: every field is optional
+[global]
+class `[[PiperVoiceOptions]]` prototype Object
+{
+    // Path of the voice's .json file. Default: the model's path + ".json"
+    [field, type_hint = `string?`]
+    property config_path : gmval { get; set; }
+    // Processor threads for this voice. Default: half of the cores, 4 at most
+    [field, type_hint = `real?`]
+    property threads : gmval { get; set; }
+    // PiperAccent, when the voice's file should not decide
+    [field, type_hint = `real?`]
+    property accent : gmval { get; set; }
+}
+
+// piper_speak: every field is optional
+[global]
+class `[[PiperSpeakOptions]]` prototype Object
+{
+    // Number of the speaker, for voices with several. Default 0
+    [field, type_hint = `real?`]
+    property speaker : gmval { get; set; }
+    // 1 = normal, 2 = twice as fast (0.25 - 4)
+    [field, type_hint = `real?`]
+    property speed : gmval { get; set; }
+    // How lively the voice is: 0 = flat and always the same, 1 = as the voice was made, up to 3
+    [field, type_hint = `real?`]
+    property expressiveness : gmval { get; set; }
+    // How much the length of the sounds varies: 0 = even, like a robot, 1 = as the voice was made, up to 3
+    [field, type_hint = `real?`]
+    property rhythm : gmval { get; set; }
+    // 1 = normal (0 - 4). Loud peaks are rounded off, they never clip
+    [field, type_hint = `real?`]
+    property volume : gmval { get; set; }
+    // Seconds of silence between two sentences. Default 0.2
+    [field, type_hint = `real?`]
+    property sentence_pause : gmval { get; set; }
+    // The same whole number gives the same speech again. Default 0: another one every time
+    [field, type_hint = `real?`]
+    property seed : gmval { get; set; }
+    // true: the text is phonemes (IPA), as piper_phonemize writes them
+    [field, type_hint = `bool?`]
+    property phonemes : gmval { get; set; }
+}
+
+[global]
+class `[[PiperVoiceInfo]]` prototype Object
+{
+    [field] property voice : int32 { get; set; }
+    [field] property ready : bool { get; set; }
+    // PiperStatus: NotReady while it loads
+    [field] property status : int32 { get; set; }
+    [field] property error_message : string { get; set; }
+    // "en_US". Empty in older voice files
+    [field] property language : string { get; set; }
+    // PiperAccent
+    [field] property accent : int32 { get; set; }
+    // "x_low", "low", "medium", "high"
+    [field] property quality : string { get; set; }
+    [field] property sample_rate : int32 { get; set; }
+    [field] property speaker_count : int32 { get; set; }
+    // The audio of a sentence comes in pieces. false: sentence by sentence
+    [field] property streams : bool { get; set; }
+    // Phonemes and words have times
+    [field] property has_timings : bool { get; set; }
+    [field] property load_ms : real { get; set; }
+}
+
+// What piper_speak's callback gets
+[global]
+class `[[PiperEvent]]` prototype Object
+{
+    // PiperEventType
+    [field] property event : int32 { get; set; }
+    [field] property utterance : int32 { get; set; }
+    [field] property voice : int32 { get; set; }
+    // PiperStatus
+    [field] property status : int32 { get; set; }
+    [field] property error_message : string { get; set; }
+    // Audio: the new samples are first_sample ... first_sample + sample_count - 1
+    [field] property first_sample : real { get; set; }
+    [field] property sample_count : real { get; set; }
+    // Samples made so far
+    [field] property total_samples : real { get; set; }
+    [field] property sample_rate : int32 { get; set; }
+}
+
+[global]
+class `[[PiperUtteranceInfo]]` prototype Object
+{
+    [field] property utterance : int32 { get; set; }
+    [field] property voice : int32 { get; set; }
+    // PiperState
+    [field] property state : int32 { get; set; }
+    // PiperStatus
+    [field] property status : int32 { get; set; }
+    [field] property error_message : string { get; set; }
+    // What there is so far; everything once the state is Finished
+    [field] property sample_count : real { get; set; }
+    [field] property sample_rate : int32 { get; set; }
+    [field] property seconds : real { get; set; }
+    [field] property phoneme_count : int32 { get; set; }
+    [field] property word_count : int32 { get; set; }
+    [field] property sentence_count : int32 { get; set; }
+    [field] property sentences_done : int32 { get; set; }
+    // The seed that was used: give it to piper_speak to hear exactly this again
+    [field] property seed : real { get; set; }
+    // From piper_speak to the first audio, and to the end
+    [field] property first_audio_ms : real { get; set; }
+    [field] property total_ms : real { get; set; }
+}
+
+[global]
+class `[[PiperPhoneme]]` prototype Object
+{
+    [field] property found : bool { get; set; }
+    // IPA, with the stress mark of stressed vowels
+    [field] property symbol : string { get; set; }
+    [field] property start_time : real { get; set; }
+    [field] property end_time : real { get; set; }
+    // Index of the word it belongs to, or -1
+    [field] property word : int32 { get; set; }
+    // PiperViseme
+    [field] property viseme : int32 { get; set; }
+}
+
+[global]
+class `[[PiperWord]]` prototype Object
+{
+    [field] property found : bool { get; set; }
+    [field] property word_text : string { get; set; }
+    // Where the word is in the text: string_copy(text, text_position, text_length)
+    [field] property text_position : int32 { get; set; }
+    [field] property text_length : int32 { get; set; }
+    // false: not made yet, or a word without a sound. The times are 0 then
+    [field] property spoken : bool { get; set; }
+    [field] property start_time : real { get; set; }
+    [field] property end_time : real { get; set; }
+}
+
+[global]
+class `[[PiperMouth]]` prototype Object
+{
+    // PiperViseme
+    [field] property viseme : int32 { get; set; }
+    // All 0 - 1, and moving smoothly from one sound to the next
+    [field] property open : real { get; set; }
+    [field] property wide : real { get; set; }
+    [field] property round : real { get; set; }
+    // Loudness of the voice at this moment
+    [field] property loudness : real { get; set; }
+    // Index of the phoneme and of the word being said, or -1
+    [field] property phoneme : int32 { get; set; }
+    [field] property word : int32 { get; set; }
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Library
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Version of GMPiper
+[global, bind = typed_gml]
+function piper_get_version() : string;
+
+// Version of ONNX Runtime, or "" when it can't be opened
+[global, bind = typed_gml]
+function piper_get_runtime_version() : string;
+
+// Ok: this device can speak. RuntimeMissing: piper_last_error() says why not
+[global, bind = typed_gml]
+function piper_get_availability() : int32;
+
+// Stops all speech, frees every voice and utterance and ends the thread. GameMaker calls it when the game ends; after it,
+// everything can be used again
+[global, bind = typed_gml]
+function piper_shutdown() : int32;
+
+// What went wrong last, in words
+[global, bind = typed_gml]
+function piper_last_error() : string;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Voices
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Loads a voice on another thread. callback(info) gets a PiperVoiceInfo when it is ready or failed.
+// piper_speak can be called at once: it waits for the voice
+[global, bind = typed_gml]
+function piper_voice_load(model_path : string, [type_hint = `PiperVoiceOptions?`] options : gmval, callback : func) : int32;
+
+// The same from memory: the .onnx file in a buffer, and the text of the .onnx.json file. Both are copied
+[global, bind = typed_gml]
+function piper_voice_load_buffer([type_hint = buffer] model, offset : int32, size : int32, config_json : string, [type_hint = `PiperVoiceOptions?`] options : gmval, callback : func) : int32;
+
+// Frees a voice (60 - 150 MB). What it is saying is cancelled; finished utterances stay
+[global, bind = typed_gml]
+function piper_voice_free(voice : int32) : int32;
+
+[global, bind = typed_gml]
+function piper_voice_is_ready(voice : int32) : bool;
+
+[global, bind = typed_gml, type_hint = `PiperVoiceInfo`]
+function piper_voice_get_info(voice : int32) : gmval;
+
+// Name of a speaker, or "": most voices have one, without a name
+[global, bind = typed_gml]
+function piper_voice_get_speaker_name(voice : int32, speaker : int32) : string;
+
+// Number of the speaker with this name, or a negative PiperStatus
+[global, bind = typed_gml]
+function piper_voice_find_speaker(voice : int32, speaker_name : string) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Speaking
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Makes speech from text, without stopping the game. Returns the utterance. callback(event) gets a PiperEvent for every
+// piece of audio and one at the end.
+// Inside the text, [[pause 0.5]] is a pause in seconds and [[həlˈoʊ]] is phonemes
+[global, bind = typed_gml]
+function piper_speak(voice : int32, text : string, [type_hint = `PiperSpeakOptions?`] options : gmval, callback : func) : int32;
+
+// Stops making it. The callback gets Cancelled; the audio so far can still be read
+[global, bind = typed_gml]
+function piper_utterance_cancel(utterance : int32) : int32;
+
+[global, bind = typed_gml]
+function piper_cancel_all() : int32;
+
+// Frees a finished, cancelled or failed utterance with its audio (about 2.6 MB per minute)
+[global, bind = typed_gml]
+function piper_utterance_free(utterance : int32) : int32;
+
+[global, bind = typed_gml]
+function piper_utterance_is_valid(utterance : int32) : bool;
+
+[global, bind = typed_gml, type_hint = `PiperUtteranceInfo`]
+function piper_utterance_get_info(utterance : int32) : gmval;
+
+// Copies audio to a buffer: 16-bit samples, one channel (buffer_s16, 2 bytes each). Returns how many samples, or a
+// negative PiperStatus. The buffer must be large enough for sample_count samples; its used size is not changed: see
+// piper_utterance_to_buffer in GMPiper_Tools
+[global, bind = typed_gml]
+function piper_utterance_read(utterance : int32, first_sample : real, sample_count : real, [type_hint = buffer] buffer, offset : int32) : int32;
+
+// Writes a finished utterance to a .wav file. Use a path inside game_save_id
+[global, bind = typed_gml]
+function piper_utterance_save_wav(utterance : int32, path : string) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Timings and mouths
+// ---------------------------------------------------------------------------------------------------------------------
+
+// index: 0 ... phoneme_count - 1
+[global, bind = typed_gml, type_hint = `PiperPhoneme`]
+function piper_utterance_get_phoneme(utterance : int32, index : int32) : gmval;
+
+// index: 0 ... word_count - 1
+[global, bind = typed_gml, type_hint = `PiperWord`]
+function piper_utterance_get_word(utterance : int32, index : int32) : gmval;
+
+// The mouth at a moment, for lip sync
+[global, bind = typed_gml, type_hint = `PiperMouth`]
+function piper_utterance_get_mouth(utterance : int32, seconds : real) : gmval;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Pronunciation
+// ---------------------------------------------------------------------------------------------------------------------
+
+// The phonemes (IPA) that a text is spoken with. accent: PiperAccent
+[global, bind = typed_gml]
+function piper_phonemize(text : string, accent : int32) : string;
+
+// How a word is said from now on, in every voice: piper_dictionary_set("Nightseek", "nˈaɪtsiːk"). "" forgets it.
+// Capitals don't matter
+[global, bind = typed_gml]
+function piper_dictionary_set(word : string, phonemes : string) : int32;
+
+[global, bind = typed_gml]
+function piper_dictionary_clear() : int32;

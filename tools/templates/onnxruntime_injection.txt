@@ -1,0 +1,7 @@
+<YYAndroidGradleDependencies>
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.23.2'
+</YYAndroidGradleDependencies>
+
+<YYAndroidProguard>
+-keep class ai.onnxruntime.** { *; }
+</YYAndroidProguard>

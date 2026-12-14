@@ -1,0 +1,17 @@
+# downloads
+_dl/
+# build trees
+**/source/out/
+**/source/build/
+output/
+# binaries built by CMake into the extension folder
+source/GMPiper_gml/extensions/GMPiper/*.pdb
+source/GMPiper_gml/extensions/GMPiper/*.lib
+source/GMPiper_gml/extensions/GMPiper/*.exp
+# ONNX Runtime: tools/fetch_onnxruntime.py
+source/GMPiper_gml/datafiles/piper/web/
+# voices: tools/fetch_voices.py
+*.onnx
+source/GMPiper_gml/datafiles/piper/*.onnx.json
+.DS_Store
+__pycache__/
