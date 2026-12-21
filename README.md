@@ -159,3 +159,8 @@ that follow), **Say anything** (type a text, change the options, see phonemes an
 | `docs/TESTING.md` | the autotest and how to run it on each platform |
 
 GMPiper: free to use, also in games you sell. Your game's credits must say "Uses GMPiper by Kaguva Games". See [LICENSE](LICENSE). The parts by others: [docs/LICENSING.md](docs/LICENSING.md).
+
+## Support
+
+GMPiper is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
