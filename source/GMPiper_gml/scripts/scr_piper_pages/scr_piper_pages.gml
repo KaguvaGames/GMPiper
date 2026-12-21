@@ -137,7 +137,7 @@ function PiperPageType() constructor
         saved = "";
     };
 
-    static choose = function(_i)
+    static pick_voice = function(_i)
     {
         speaker.destroy();
         choice = _i;
@@ -189,7 +189,7 @@ function PiperPageType() constructor
         }
         if (saved != "") piper_text(600, 216, string_copy(saved, 1, 60), c_ltgray);
         for (var _i = 0; _i < array_length(choices); _i++)
-            if (piper_button(40 + _i * 165, 270, 155, 40, choices[_i].label, _i == choice)) choose(_i);
+            if (piper_button(40 + _i * 165, 270, 155, 40, choices[_i].label, _i == choice)) pick_voice(_i);
         speed = piper_slider(40, 330, 240, "speed", speed, 0.5, 2);
         expressiveness = piper_slider(320, 330, 240, "expressiveness", expressiveness, 0, 2);
         rhythm = piper_slider(600, 330, 240, "rhythm", rhythm, 0, 2);
