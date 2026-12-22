@@ -10,6 +10,8 @@ for (var _i = 0; _i <= parameter_count(); _i++)
 {
     if (string_pos("autotest", parameter_string(_i)) > 0) global.piper_autotest = true;
 }
+// the self-test is silent: everything still plays, at volume 0
+if (global.piper_autotest) audio_master_gain(0);
 // an unhandled GML error goes to the autotest log too (the runner's message box is not seen in a test run)
 exception_unhandled_handler(function(_e)
 {

@@ -24,8 +24,8 @@ Tested on 2026-12-12 with GameMaker runtime 2024.14.4.268 and the demo's self-te
 | Windows x64 | passes |
 | macOS, Apple silicon | passes. The Intel half of the libraries builds and has not run |
 | Linux, Ubuntu 24.04 x64 | passes |
-| Android, arm64 | passes on an Android 15 emulator. No real phone yet. armeabi-v7a and x86_64 build and have not run |
-| iOS | builds and links for devices. **Has never run** |
+| Android, arm64 | passes on a real Pixel 9 (Android 17, 302 of 302) and an Android 15 emulator. armeabi-v7a and x86_64 build and have not run |
+| iOS | passes on a real iPhone 13 (302 of 302) |
 | HTML5 | passes in Edge (297 checks; the rest are about files). **Slow:** see Speed. No other browser and no phone tried yet |
 
 Nobody has judged the voices by ear yet: a speech recogniser understood them ([docs/TESTING.md](docs/TESTING.md)).
@@ -116,10 +116,11 @@ From the demo's autotest. "Faster than real time" is how many seconds of speech 
 | Windows PC, Core i7-7700HQ (2017) | 6x | 0.23 s | 2 to 5 s |
 | Ubuntu 24.04, virtual machine on that PC | 2x | 0.8 s | a few seconds |
 | Edge, on a laptop with all cores busy with builds | 0.1x to 0.3x | 2 to 7 s | 13 to 42 s |
+| Pixel 9 (Android 17) | 8x | 0.24 s | 1.3 to 1.6 s |
 | Android 15 emulator on the Mac mini (arm64) | 11x | 0.13 s | about 1 s |
 
 Voice en_US-joe-medium, one sentence of 4.9 s, the default number of threads. All of these machines were
-also busy with other work, so expect the same or better. No phone and no browser on a quiet
+also busy with other work, so expect the same or better. No browser on a quiet
 computer has been measured yet: in an HTML5 game, try it on your players' devices before you count on live speech, or
 make the lines while something loads. The browser uses one thread, or up to four when the page is served cross-origin
 isolated (COOP and COEP headers).
