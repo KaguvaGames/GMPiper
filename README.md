@@ -15,6 +15,19 @@ Speech for GameMaker, made on the player's device from any text, with the neural
 - **No GPL code.** Piper normally depends on espeak-ng (GPL), which a closed-source game can't ship. GMPiper replaces it.
   Read [docs/LICENSING.md](docs/LICENSING.md) before you pick a voice: **not every Piper voice allows commercial use.**
 
+## When to use it
+
+**A good choice for:**
+
+- Characters that say text you can't record beforehand, such as player names or generated lines, without internet.
+- Talking faces: it tells how open the mouth is at every moment, and gives the times of words for subtitles.
+
+**Better with something else:**
+
+- A fixed script: recorded voice files played with audio_play_sound need no voice model (28 to 114 MB each).
+- Menus read aloud, or a small download: GMAccessibility speaks with the system's own voices.
+- Live speech in web games: on a busy laptop the browser was slower than real time (0.1x to 0.3x), so make the lines beforehand.
+
 ## Status
 
 Tested on 2026-12-12 with GameMaker runtime 2024.14.4.268 and the demo's self-test (302 checks).
