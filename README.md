@@ -3,6 +3,8 @@
 Speech for GameMaker, made on the player's device from any text, with the neural voices of
 [Piper](https://github.com/rhasspy/piper). No internet, no server, no cost per word. Every function starts with `piper_`.
 
+![A pirate and his parrot talk: the words and the mouths are made on the player's device](docs/pictures/ship.jpg)
+
 - **Doesn't stop the game:** voices load and speech is made on another thread; the audio arrives in pieces while the rest
   is still being made.
 - **Lip sync:** `piper_utterance_get_mouth()` gives how open, wide and round the mouth is at any moment. Phonemes and
@@ -30,7 +32,7 @@ Speech for GameMaker, made on the player's device from any text, with the neural
 
 ## Status
 
-Tested on 2026-12-12 with GameMaker runtime 2024.14.4.268 and the demo's self-test (302 checks).
+Tested on 2026-12-12 with GameMaker runtime 2024.14.4.268 and the demo's self-test (302 checks; 303 since the first page came, on Windows and macOS, 2026-12-28).
 
 | Platform | State |
 |---|---|
@@ -39,7 +41,7 @@ Tested on 2026-12-12 with GameMaker runtime 2024.14.4.268 and the demo's self-te
 | Linux, Ubuntu 24.04 x64 | passes |
 | Android, arm64 | passes on a real Pixel 9 (Android 17, 302 of 302) and an Android 15 emulator. armeabi-v7a and x86_64 build and have not run |
 | iOS | passes on a real iPhone 13 (302 of 302) |
-| HTML5 | passes in Edge (297 checks; the rest are about files). **Slow:** see Speed. No other browser and no phone tried yet |
+| HTML5 | passes in Edge (298 checks; the rest are about files). **Slow:** see Speed. No other browser and no phone tried yet |
 
 Nobody has judged the voices by ear yet: a speech recogniser understood them ([docs/TESTING.md](docs/TESTING.md)).
 
@@ -158,7 +160,8 @@ isolated (COOP and COEP headers).
 
 ## The demo
 
-`source/GMPiper_gml/GMPiper.yyp` has three pages: **A conversation** (three voices, two languages, moving mouths, subtitles
+`source/GMPiper_gml/GMPiper.yyp` has four pages: **The captain and Polly**, where it starts (a pirate and his
+parrot argue about a treasure, with mouths that follow the sound), **A conversation** (three voices, two languages, moving mouths, subtitles
 that follow), **Say anything** (type a text, change the options, see phonemes and the wave, save a `.wav`) and **A crowd**
 (eight characters from one voice file with 109 speakers).
 

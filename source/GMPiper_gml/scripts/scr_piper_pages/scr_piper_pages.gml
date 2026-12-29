@@ -3,6 +3,7 @@
 function piper_pages_init()
 {
     global.piper_pages = [
+        { title: "The treasure map", info: "A captain and his parrot act a short scene. Every voice is made while it plays", make: function() { return new PiperPageShip(); } },
         { title: "A conversation", info: "Three characters talk with each other; their mouths follow the sounds", make: function() { return new PiperPageTalk(); } },
         { title: "Say anything", info: "Type a text, choose a voice, change speed and expression; see the phonemes and their times", make: function() { return new PiperPageType(); } },
         { title: "A crowd", info: "One voice file with 109 speakers. Touch the characters: several can talk at once", make: function() { return new PiperPageCrowd(); } },

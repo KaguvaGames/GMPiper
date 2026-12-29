@@ -1,0 +1,9 @@
+{
+  "$GMShader":"",
+  "%Name":"shd_piper_ship",
+  "name":"shd_piper_ship",
+  "parent":{"name":"Scripts","path":"folders/Demo/Scripts.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}

@@ -20,7 +20,7 @@ const port = 9400 + Math.floor(Math.random() * 80);
 const profile = path.join(out, "profile_" + Date.now());
 const edge = spawn("C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", [
   "--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--no-first-run",
-  "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--mute-audio", "--window-size=1280,720", "about:blank"],
+  ...(process.env.EDGE_GPU ? ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]), "--mute-audio", "--window-size=1280,720", "about:blank"],
   { stdio: "ignore" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const logs = [];

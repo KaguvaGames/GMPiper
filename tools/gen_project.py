@@ -286,6 +286,7 @@ def main():
     res += [(s, "scripts/%s/%s.yy" % (s, s)) for s in scripts]
     res += [(s, "sprites/%s/%s.yy" % (s, s)) for s in sprites]
     res += [(f, "fonts/%s/%s.yy" % (f, f)) for f in sorted(os.listdir(os.path.join(G, "fonts")))]  # tools/make_fonts.py
+    res += [("shd_piper_ship", "shaders/shd_piper_ship/shd_piper_ship.yy")]
     res += [(o, "objects/%s/%s.yy" % (o, o)) for o in objs]
     res += [(r, "rooms/%s/%s.yy" % (r, r)) for r in rooms]
     inc = []
