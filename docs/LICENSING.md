@@ -24,7 +24,7 @@ Other ways that were looked at:
 
 | Part | Licence | What it asks for |
 |---|---|---|
-| GMPiper: the engine, the text reader and the Spanish and English rules, written for this extension | free with credit ([LICENSE](../LICENSE)) | "Uses GMPiper by Kaguva Games" in the credits |
+| GMPiper: the engine, the text reader and the Spanish and English rules, written for this extension | free with credit ([LICENSE](../LICENSE)) | "Uses GMPiper by Kaguva" in the credits |
 | ONNX Runtime 1.23.2 | MIT ([text](licenses/ONNXRuntime.txt)), plus its own third-party notices | both texts |
 | CMU Pronouncing Dictionary (English words, and the model for unknown words made from it) | BSD style ([text](licenses/CMUdict.txt)) | the copyright notice in the credits or documentation |
 | Noto Sans (the demo only) | SIL OFL 1.1 | its text beside the font |
